@@ -1,0 +1,9 @@
+plugins {
+    id 'skiff.java-conventions'
+}
+
+dependencies {
+    api libs.slf4j.api
+    api libs.commons.lang3
+    api libs.commons.collections4
+}

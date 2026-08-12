@@ -1,0 +1,32 @@
+plugins {
+    id 'skiff.java-conventions'
+}
+
+dependencies {
+    implementation project(':skiff-raft')
+    implementation project(':skiff-storage-api')
+    implementation project(':skiff-storage-rocksdb')
+    implementation project(':skiff-storage-lsm')
+    implementation project(':skiff-statemachine')
+    implementation project(':skiff-proto')
+    implementation project(':skiff-common')
+    implementation libs.jmh.core
+    annotationProcessor libs.jmh.annprocess
+}
+
+// JMH基准（不进CI）。用JavaExec直接跑org.openjdk.jmh.Main（无需me.champeau.jmh插件，
+// 避免额外的插件解析）；用JDK 17 launcher（gradle守护进程在JDK 8上，但代码是Java 17字节码）。
+// 用法：./gradlew :skiff-bench:jmh （默认短跑，验证可用）
+//      ./gradlew :skiff-bench:jmh -PjmhArgs="-f 1 -wi 5 -i 10 PutGet" （正式、更稳的跑法 + 名字过滤）
+tasks.register('jmh', JavaExec) {
+    group = 'benchmark'
+    description = 'Run JMH benchmarks (RocksDB vs LSM). Not in CI. Args via -PjmhArgs="..."'
+    dependsOn tasks.named('classes')
+    mainClass = 'org.openjdk.jmh.Main'
+    classpath = sourceSets.main.runtimeClasspath
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    def defaults = '-f 1 -wi 2 -i 3 -r 1s -w 1s'
+    args((project.findProperty('jmhArgs') ?: defaults).toString().trim().split('\\s+'))
+}

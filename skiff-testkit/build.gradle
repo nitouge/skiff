@@ -1,0 +1,11 @@
+plugins {
+    id 'skiff.java-conventions'
+}
+
+dependencies {
+    api project(':skiff-common')
+    // 这里把JUnit/AssertJ作为`api`暴露（而不仅是test），因为testkit本身就是测试基础设施，
+    // 会被其他模块的test source set所使用。
+    api libs.junit.jupiter
+    api libs.assertj.core
+}

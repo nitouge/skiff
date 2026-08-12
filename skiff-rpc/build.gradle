@@ -1,0 +1,15 @@
+plugins {
+    id 'skiff.java-conventions'
+}
+
+dependencies {
+    // 仅依赖skiff-raft中的RaftTransport/RaftRpcService接口。
+    // raft永远不依赖rpc，因此这条依赖边保持无环（acyclic）。
+    api project(':skiff-raft')
+    api project(':skiff-proto')
+    api project(':skiff-wire')
+    implementation project(':skiff-common')
+    implementation libs.netty.all
+    // 测试时给slf4j一个后端（Netty/Raft日志）
+    testRuntimeOnly libs.logback.classic
+}

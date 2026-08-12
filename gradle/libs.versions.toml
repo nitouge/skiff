@@ -1,0 +1,39 @@
+# 依赖版本的单一可信来源（不使用BOM，仅使用catalog）。
+
+[versions]
+protobuf       = "3.25.5"
+netty          = "4.1.115.Final"
+rocksdb        = "9.7.3"
+slf4j          = "2.0.16"
+logback        = "1.5.12"
+jctools        = "4.0.5"
+junit          = "5.11.3"
+junitPlatform  = "1.11.3"
+assertj        = "3.26.3"
+mockito        = "5.14.2"
+jmh            = "1.37"
+micrometer     = "1.13.6"
+protobufPlugin = "0.9.4"
+commonsLang3       = "3.18.0"
+commonsCollections = "4.4"
+
+[libraries]
+protobuf-java            = { module = "com.google.protobuf:protobuf-java", version.ref = "protobuf" }
+protobuf-protoc          = { module = "com.google.protobuf:protoc", version.ref = "protobuf" }
+netty-all                = { module = "io.netty:netty-all", version.ref = "netty" }
+rocksdbjni               = { module = "org.rocksdb:rocksdbjni", version.ref = "rocksdb" }
+slf4j-api                = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+logback-classic          = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
+jctools-core             = { module = "org.jctools:jctools-core", version.ref = "jctools" }
+junit-jupiter            = { module = "org.junit.jupiter:junit-jupiter", version.ref = "junit" }
+junit-platform-launcher  = { module = "org.junit.platform:junit-platform-launcher", version.ref = "junitPlatform" }
+assertj-core             = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+mockito-core             = { module = "org.mockito:mockito-core", version.ref = "mockito" }
+micrometer-core          = { module = "io.micrometer:micrometer-core", version.ref = "micrometer" }
+jmh-core                 = { module = "org.openjdk.jmh:jmh-core", version.ref = "jmh" }
+jmh-annprocess           = { module = "org.openjdk.jmh:jmh-generator-annprocess", version.ref = "jmh" }
+commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commonsLang3" }
+commons-collections4 = { module = "org.apache.commons:commons-collections4", version.ref = "commonsCollections" }
+
+[plugins]
+protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }

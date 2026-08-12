@@ -1,0 +1,19 @@
+plugins {
+    id 'skiff.java-conventions'
+}
+
+dependencies {
+    api project(':skiff-proto')
+    api project(':skiff-storage-api')
+    api project(':skiff-common')
+    implementation libs.jctools.core // 用于单线程核心的MPSC邮箱（mailbox）
+
+    // 仅测试：M4崩溃恢复测试在RocksDB存储上驱动RaftNode（无环：rocksdb不依赖raft）。
+    testImplementation project(':skiff-storage-rocksdb')
+    // 仅测试：M12折磨测试复用M6的线性一致性检查器（无环：testkit仅依赖common）。
+    testImplementation project(':skiff-testkit')
+    // 仅测试：M13验证整套RaftNode在自研LSM引擎下恢复一致（配置翻转、零Raft改动；lsm不依赖raft）。
+    testImplementation project(':skiff-storage-lsm')
+    // slf4j后端：读logback-xxx.xml把io.github.nitouge.skiff.*调成DEBUG
+    testRuntimeOnly libs.logback.classic
+}

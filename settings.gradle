@@ -1,0 +1,36 @@
+pluginManagement {
+    repositories {
+        // 优先使用国内镜像，官方门户作为后备。
+        maven { url = uri('https://maven.aliyun.com/repository/gradle-plugin') }
+        maven { url = uri('https://maven.aliyun.com/repository/public') }
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.PREFER_SETTINGS
+    repositories {
+        maven { url = uri('https://maven.aliyun.com/repository/public') }
+        maven { url = uri('https://maven.aliyun.com/repository/google') }
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'skiff'
+
+// --- 模块依赖关系图 ---
+include 'skiff-common'
+include 'skiff-proto'
+include 'skiff-wire'
+include 'skiff-storage-api'
+include 'skiff-storage-rocksdb'
+include 'skiff-storage-lsm'
+include 'skiff-raft'
+include 'skiff-rpc'
+include 'skiff-statemachine'
+include 'skiff-server'
+include 'skiff-client'
+include 'skiff-testkit'
+include 'skiff-it'
+include 'skiff-bench'

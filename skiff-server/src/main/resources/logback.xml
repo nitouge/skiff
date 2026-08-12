@@ -1,0 +1,31 @@
+<configuration>
+  <property name="console.log.pattern"
+            value="%red(%d{yyyy-MM-dd HH:mm:ss}) %green([%thread]) %highlight(%-5level) %boldMagenta(%logger{36}) - %msg%n"/>
+
+  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <!-- 测试环境pattern: 时间戳 + 线程 + 级别 + logger + 消息。
+           故意不打MDC (%X{nodeId}) — sim测试中RaftScheduler是共享线程，
+           多个节点会塌缩到同一test driver线程；MDC按线程绑会被串扰。
+           Raft日志使用 `{self}` 前缀（NodeId）区分节点。
+           生产环境（logback.xml，运行时取classpath）同pattern、root=INFO。-->
+      <pattern>${console.log.pattern}</pattern>
+      <charset>utf-8</charset>
+    </encoder>
+  </appender>
+
+  <root level="INFO">
+    <appender-ref ref="STDOUT"/>
+  </root>
+
+  <!-- raft/rpc在稳态心跳期每~60ms产生8行DEBUG（appendResp OK/rpc send/receive），会刷屏。
+       提到INFO后：选举、领导权变更、错误（INFO/WARN）仍可见，稳态心跳静默。
+       需要排查复制细节时临时改回DEBUG。-->
+  <logger name="io.github.nitouge.skiff.raft" level="INFO"/>
+  <logger name="io.github.nitouge.skiff.rpc" level="INFO"/>
+  <logger name="io.github.nitouge.skiff.statemachine" level="DEBUG"/>
+  <logger name="io.github.nitouge.skiff.storage" level="DEBUG"/>
+  <logger name="io.github.nitouge.skiff.server" level="DEBUG"/>
+<!--  <logger name="io.netty" level="DEBUG"/>-->
+
+</configuration>

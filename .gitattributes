@@ -1,0 +1,13 @@
+# 统一行尾符: 除Windows批处理脚本外, 其余文件一律使用LF。
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+gradlew text eol=lf
+
+# 二进制资源 (从不进行行尾规范化/diff比较)
+*.jar binary
+*.dll binary
+*.so  binary
+*.dylib binary
+*.zip binary
+*.sst binary

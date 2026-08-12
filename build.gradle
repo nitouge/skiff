@@ -1,0 +1,19 @@
+// Skiff根构建脚本。各模块的配置位于buildSrc中的约定插件`skiff.java-conventions`
+//
+// 工具链冒烟检查步骤（在执行`build`之前运行，以便定位工具链相关的失败）：
+// ./gradlew -q javaToolchains    # 必须列出一个JDK 17
+
+// IntelliJ IDEA在Gradle同步期间会运行`prepareKotlinBuildScriptModel`，以便为
+// Kotlin-DSL构建脚本提供代码洞察（code-insight）。Skiff使用Groovy DSL，因此没有插件注册该任务，
+// IDE同步便会以"Task 'prepareKotlinBuildScriptModel' not found"失败。在每个project中注册一个无害的
+// no-op以满足IDE的需求。（对`./gradlew build`没有任何影响。）
+allprojects {
+    // 项目级元数据：全工程统一发布坐标（所有子模块继承）。
+    // 编译规范、依赖、插件等放buildSrc中的约定插件`skiff.java-conventions`（职责分离）。
+    group = 'io.github.nitouge'
+    version = '1.0.0-SNAPSHOT'
+
+    if (tasks.findByName('prepareKotlinBuildScriptModel') == null) {
+        tasks.register('prepareKotlinBuildScriptModel')
+    }
+}

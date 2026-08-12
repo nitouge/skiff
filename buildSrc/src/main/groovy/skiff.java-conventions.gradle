@@ -1,0 +1,33 @@
+// 适用于每个Skiff模块的共享Java约定。
+plugins {
+    id 'java-library'
+}
+
+java {
+    toolchain {
+        // 各处统一使用单一的Java 17目标。这里有意不使用release=8：
+        // java.util.zip.CRC32C是Java 9+才有的，因此release=8的skiff-common将无法编译。
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'              // Windows默认使用GBK；强制使用UTF-8。
+    options.compilerArgs.add('-Xlint:all')  // 本地仅产生警告；-Werror只在CI的质量检查作业中启用。
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = 'full'
+    }
+}
+
+// 从根目录settings.gradle中定义的版本catalog拉取通用的测试依赖。
+def libs = extensions.getByType(org.gradle.api.artifacts.VersionCatalogsExtension).named('libs')
+dependencies {
+    testImplementation libs.findLibrary('junit-jupiter').get()
+    testImplementation libs.findLibrary('assertj-core').get()
+    testRuntimeOnly libs.findLibrary('junit-platform-launcher').get()
+}

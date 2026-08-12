@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package skiff;
+
+option java_package = "io.github.nitouge.skiff.proto.gen";
+option java_multiple_files = true;
+option java_outer_classname = "EnvelopeProto";
+
+// SkiffEnvelope是本项目替代gRPC service层的自研传输封套：所有Raft/客户端消息（raft.proto、kv.proto里的message）
+// 都序列化进payload、由msg_type判别路由，经skiff-rpc的Netty编解码器收发。
+// 这就是为何skiff-proto只用protobuf的message序列化、不用gRPC service——路由与调用语义在这里自派实现。
+// 扩展为真正的gRPC service的前置条件见build.gradle顶部的扩展指南。
+
+// 用于在不解析消息体的情况下路由envelope的判别字段（discriminator）。
+enum MsgType {
+  MSG_TYPE_UNSPECIFIED = 0;       // 协议保留的零值，禁止作为运行时消息类型（proto3约定）
+  REQUEST_VOTE_REQUEST = 1;       // 选举Pre-Vote请求（raft.proto:RequestVoteRequest，含pre_vote/leader_transfer标志）
+  REQUEST_VOTE_RESPONSE = 2;      // 选举Pre-Vote响应（raft.proto:RequestVoteResponse，回显term与pre_vote）
+  APPEND_ENTRIES_REQUEST = 3;     // 日志复制 + 心跳（raft.proto:AppendEntriesRequest；entries为空即心跳）
+  APPEND_ENTRIES_RESPONSE = 4;    // 复制/心跳ack（raft.proto:AppendEntriesResponse，含fast backtracking与read_context）
+  INSTALL_SNAPSHOT_REQUEST = 5;   // 快照分块传输（raft.proto:InstallSnapshotRequest；offset/data/done支持断点续传）
+  INSTALL_SNAPSHOT_RESPONSE = 6;  // 快照分块ack（raft.proto:InstallSnapshotResponse，回传bytes_stored）
+  TIMEOUT_NOW_REQUEST = 7;        // 领导权转移触发（raft.proto:TimeoutNowRequest；leader通知目标节点立即发起选举）
+  CLIENT_COMMAND_REQUEST = 8;     // 客户端KvCommand（kv.proto:KvCommand；由skiff-client → skiff-server → Raft提议）
+  CLIENT_COMMAND_RESPONSE = 9;    // 客户端KvResult（kv.proto:KvResult；含leader_hint用于NOT_LEADER重定向）
+}
+
+enum Compression {
+  COMPRESSION_NONE = 0;
+  COMPRESSION_LZ4 = 1;
+}
+
+// 带长度前缀的传输层envelope。消息体在RPC executor上解析，脱离Netty event loop；
+// 路由仅依据msg_type进行。
+message SkiffEnvelope {
+  MsgType msg_type = 1;
+  uint64 correlation_id = 2;   // 请求-响应匹配
+  uint32 group_id = 3;         // 预留（RESERVED），在multi-Raft之前始终为0
+  Compression compression = 4; // 预留（RESERVED），在自研LSM之前始终为COMPRESSION_NONE
+  bytes payload = 5;           // 不透明的已序列化具体消息
+}

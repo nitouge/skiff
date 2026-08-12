@@ -1,0 +1,9 @@
+plugins {
+    id 'skiff.java-conventions'
+}
+
+dependencies {
+    api project(':skiff-common')
+    // Raft log/meta适配器在传输中使用proto的LogEntry/SnapshotMeta，因此proto是API的一部分。
+    api project(':skiff-proto')
+}

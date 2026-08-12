@@ -1,0 +1,28 @@
+plugins {
+    id 'skiff.java-conventions'
+    id 'application'
+}
+
+dependencies {
+    api project(':skiff-raft')
+    implementation project(':skiff-rpc')
+    implementation project(':skiff-statemachine')
+    implementation project(':skiff-storage-rocksdb')
+    implementation project(':skiff-storage-lsm')
+    implementation project(':skiff-proto')
+    implementation project(':skiff-common')
+    implementation libs.netty.all
+    implementation libs.micrometer.core // M15：Metrics门面的Micrometer适配器
+    runtimeOnly libs.logback.classic
+}
+
+application {
+    mainClass = 'io.github.nitouge.skiff.server.SkiffServerMain'
+}
+
+// `run` 默认工作目录是本模块目录 (skiff-server/)，会使README文档化的相对路径
+// `--args="config/n1.properties"` 解析失败。改为仓库根，让相对的config路径与
+// node.dataDir（如data/single）都从根解析，与java -cp直接启动的行为一致。
+tasks.named('run') {
+    workingDir = rootProject.projectDir
+}

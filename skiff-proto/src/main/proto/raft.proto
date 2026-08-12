@@ -1,0 +1,105 @@
+syntax = "proto3";
+
+package skiff;
+
+option java_package = "io.github.nitouge.skiff.proto.gen";
+option java_multiple_files = true;
+option java_outer_classname = "RaftProto";
+
+// 本文件只定义Raft RPC的消息(message)，不定义service。
+// 传输不走gRPC：consensus消息以SkiffEnvelope(envelope.proto) 包裹、经skiff-rpc的Netty
+// 编解码器以不透明字节流收发，路由由envelope头的MsgType决定（自派，非gRPC调用栈）。
+// 若未来要加`service RaftService {...}`：先在skiff-proto/build.gradle启用grpc-java plugin，
+// 并评估"gRPC默认在netty event loop跑user code"对"consensus状态只在调度线程变更"不变量的影响
+// （详见build.gradle顶部的扩展指南）。
+
+enum EntryType {
+  ENTRY_TYPE_UNSPECIFIED = 0;
+  NOOP = 1;   // 选举后追加的当前term的no-op（用于支持ReadIndex + 重配置的前置条件）
+  DATA = 2;   // 一条客户端命令
+  CONFIG = 3; // 一个ConfigurationEntry（成员变更）
+}
+
+message Peer {
+  string id = 1;
+  string host = 2;
+  uint32 port = 3;
+}
+
+// CONFIG类型LogEntry内部的成员配置。同时携带old+new以支持联合共识（joint consensus），
+// 而单服务器变更则保持old_peers为空。
+message ConfigurationEntry {
+  repeated Peer old_peers = 1; // 旧的投票者集合（单一配置时为空）
+  repeated Peer new_peers = 2; // 新的投票者集合
+  repeated Peer learners = 3;  // 非投票的追赶（catch-up）成员
+}
+
+// 一条被复制的log记录。以8字节大端序（big-endian）的index作为key存储（陷阱：绝不能用小端序）。
+message LogEntry {
+  uint64 term = 1;
+  uint64 index = 2;
+  EntryType type = 3;
+  bytes data = 4; // 命令负载，或当type == CONFIG时为序列化后的ConfigurationEntry
+}
+
+// 持久化在raft-meta中并在InstallSnapshot中发送的snapshot描述符。
+message SnapshotMeta {
+  uint64 last_included_index = 1;
+  uint64 last_included_term = 2;
+  ConfigurationEntry configuration = 3; // 内嵌（EMBEDDED）在snapshot中的成员信息
+}
+
+message RequestVoteRequest {
+  uint64 term = 1;
+  string candidate_id = 2;
+  uint64 last_log_index = 3; // log index是否足够新（up-to-date）的检查
+  uint64 last_log_term = 4;  // log term是否足够新（up-to-date）的检查
+  bool pre_vote = 5;         // Pre-Vote轮次不会持久化term/vote
+  bool leader_transfer = 6;  // leadership transfer（TimeoutNow）触发的选举：绕过follower的leader-stickiness
+}
+
+message RequestVoteResponse {
+  uint64 term = 1;        // 驱动“收到响应时更新term”的规则（陷阱 #1）
+  bool vote_granted = 2;
+  bool pre_vote = 3;      // 回显请求的pre_vote，使候选者把响应对到正确阶段
+}
+
+message AppendEntriesRequest {
+  uint64 term = 1;
+  string leader_id = 2;
+  uint64 prev_log_index = 3;
+  uint64 prev_log_term = 4;
+  repeated LogEntry entries = 5; // 为空即heartbeat（heartbeat总是会被ack）
+  uint64 leader_commit = 6;
+  uint64 read_context = 7;       // ReadIndex：leader确认leadership的上下文，follower原样回显
+}
+
+message AppendEntriesResponse {
+  uint64 term = 1;            // 驱动“收到响应时更新term”的规则（陷阱 #1）
+  bool success = 2;
+  uint64 conflict_index = 3; // 快速回退（fast backtracking）
+  uint64 conflict_term = 4;  // 快速回退（fast backtracking）
+  uint64 last_log_index = 5; // follower的最后一条index
+  uint64 read_context = 6;   // 回显请求里的read_context（ReadIndex leadership确认）
+}
+
+message InstallSnapshotRequest {
+  uint64 term = 1;
+  string leader_id = 2;
+  SnapshotMeta meta = 3;
+  uint64 offset = 4;
+  bytes data = 5;          // 1 MiB数据块（chunk）
+  bool done = 6;
+  uint64 bytes_stored = 7; // 断点续传支持
+}
+
+message InstallSnapshotResponse {
+  uint64 term = 1;
+  uint64 bytes_stored = 2; // 已ack的offset，用于断点续传
+}
+
+// 优雅的领导权转移：通知目标节点立即发起一次选举。
+message TimeoutNowRequest {
+  uint64 term = 1;
+  string leader_id = 2;
+}

@@ -1,0 +1,47 @@
+syntax = "proto3";
+
+package skiff;
+
+option java_package = "io.github.nitouge.skiff.proto.gen";
+option java_multiple_files = true;
+option java_outer_classname = "KvProto";
+
+// 本文件只定义客户端命令的消息(message)，不定义service。
+// 客户端前端走RESP协议（见skiff-server的RespServer），不是gRPC；服务端内部再把命令
+// 包成SkiffEnvelope交给Raft。若未来要加`service KvService {...}`：见raft.proto顶部及
+// build.gradle的扩展指南（需先启用grpc-java plugin）。
+
+enum KvOp {
+  KV_OP_UNSPECIFIED = 0;
+  GET = 1;
+  SET = 2;
+  DEL = 3;
+  INCR = 4;
+  SETNX = 5;
+}
+
+// 承载在DATA类型LogEntry中的用户命令。client_id + request_id用于实现至多一次（at-most-once）
+// 的会话去重（dedup表是状态机状态的一部分，并会被纳入snapshot）。
+message KvCommand {
+  KvOp op = 1;
+  bytes key = 2;
+  bytes value = 3;
+  string client_id = 4;  // 会话key（session key）
+  uint64 request_id = 5; // 每个客户端单调递增，用于去重
+}
+
+enum ResultStatus {
+  RESULT_STATUS_UNSPECIFIED = 0;
+  RESULT_OK = 1;
+  RESULT_NOT_LEADER = 2; // 重定向：见leader_hint（redirect-not-proxy）
+  RESULT_ERROR = 3;
+}
+
+// 客户端命令（KvCommand）的响应。写经Raft复制提交，读为leader本地（ReadIndex线性一致）。
+message KvResult {
+  ResultStatus status = 1;
+  bool found = 2;          // GET：key是否存在
+  bytes value = 3;         // GET命中时的值
+  string leader_hint = 4;  // NOT_LEADER时已知的leader id（可能为空）
+  string error = 5;        // ERROR时的消息
+}

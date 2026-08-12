@@ -1,0 +1,30 @@
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+# 生成的源码 (protobuf) 位于build/下, 已被忽略
+
+# 数据/运行时
+/data/
+*.log
+*.log.*
+temp/
+
+# IDE集成开发环境
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.vscode/
+.run/
+
+# 操作系统
+.DS_Store
+Thumbs.db
+
+# Java
+*.class
+hs_err_pid*
+replay_pid*

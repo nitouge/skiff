@@ -1,0 +1,15 @@
+plugins {
+    id 'skiff.java-conventions'
+}
+
+dependencies {
+    testImplementation project(':skiff-server')
+    testImplementation project(':skiff-client')
+    testImplementation project(':skiff-testkit')
+    // M6端到端：在真实TCP集群上经SkiffClient驱动KV（直接装配raft + rpc + statemachine + rocksdb）
+    testImplementation project(':skiff-raft')
+    testImplementation project(':skiff-rpc')
+    testImplementation project(':skiff-statemachine')
+    testImplementation project(':skiff-storage-rocksdb')
+    testRuntimeOnly libs.logback.classic
+}

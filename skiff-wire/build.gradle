@@ -1,0 +1,19 @@
+/**
+ * skiff-wire: 传输线缆格式（wire format）—— {@code SkiffEnvelope} 的Netty编解码器 + 帧常量。
+ *
+ * <p><b>为何独立成模块</b>：wire codec是 {@code skiff-rpc}（服务端入站）与 {@code skiff-client}（客户端出站）
+ * 的<b>共同</b>依赖。若放进 {@code skiff-common}，Netty会被拖进依赖common的模块（含纯SPI的
+ * {@code skiff-storage-api} 与测试库 {@code skiff-testkit}），污染它们的依赖图。
+ * 单独成模块让"谁需要wire codec，谁依赖skiff-wire"，边界清晰，Netty只出现在真正收发字节的模块里。
+ *
+ * <p>依赖：{@code skiff-proto}（{@code SkiffEnvelope} 消息类）+ Netty。不依赖 {@code skiff-raft}/{@code skiff-common}——
+ * codec只做 {@code SkiffEnvelope ↔ ByteBuf} 的纯翻译，无业务语义。
+ */
+plugins {
+    id 'skiff.java-conventions'
+}
+
+dependencies {
+    api project(':skiff-proto')
+    api libs.netty.all
+}

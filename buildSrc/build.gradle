@@ -1,0 +1,11 @@
+plugins {
+    // 使我们能够在src/main/groovy中编写预编译脚本插件（skiff.java-conventions）。
+    id 'groovy-gradle-plugin'
+}
+
+repositories {
+    maven { url = uri('https://maven.aliyun.com/repository/gradle-plugin') }
+    maven { url = uri('https://maven.aliyun.com/repository/public') }
+    gradlePluginPortal()
+    mavenCentral()
+}

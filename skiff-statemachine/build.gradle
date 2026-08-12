@@ -1,0 +1,15 @@
+plugins {
+    id 'skiff.java-conventions'
+}
+
+dependencies {
+    api project(':skiff-raft')
+    api project(':skiff-storage-api')
+    api project(':skiff-proto')
+    implementation project(':skiff-common')
+
+    // 仅测试：用真实RocksDB引擎驱动KvStateMachine（无环：rocksdb不依赖statemachine）。
+    testImplementation project(':skiff-storage-rocksdb')
+    // 仅测试：M13验证KvStateMachine在自研LSM引擎下行为一致（配置翻转、零改动；lsm不依赖statemachine）。
+    testImplementation project(':skiff-storage-lsm')
+}

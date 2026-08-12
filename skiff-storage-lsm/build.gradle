@@ -1,0 +1,9 @@
+plugins {
+    id 'skiff.java-conventions'
+}
+
+dependencies {
+    api project(':skiff-storage-api')
+    implementation project(':skiff-common')
+    // 不依赖RocksDB ，这是从零实现的LSM引擎。
+}

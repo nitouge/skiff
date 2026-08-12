@@ -1,0 +1,43 @@
+/**
+ * skiff-proto: Wire-format schema definitions.
+ *
+ * <p><b>当前职责</b>：本模块<b>仅</b>产出protobuf message类（用于强类型序列化与跨语言/跨进程schema共享），
+ * <b>不</b>引入gRPC、不生成service stub。运行时序列化/反序列化由 {@code protobuf-java} 完成；
+ * 网络层走 {@code skiff-rpc} 的自定义 {@code SkiffEnvelope}（见 {@code envelope.proto}）——以不透明字节
+ * 流方式通过Netty传输，路由由envelope头的 {@code MsgType} 决定，<b>不依赖</b>gRPC的service抽象。
+ *
+ * <p><b>理由</b>：Raft节点是<b>单线程事件循环</b>（consensus状态只能在调度线程变更）。gRPC默认在
+ * Netty event loop上跑用户代码会破坏这一不变量；而Raft所需的"调用方显式correlation_id、超时、
+ * retry与快速回退（fast backtracking）"等语义又不被gRPC的server streaming一类抽象完全覆盖，
+ * 因此自派envelope更直接、更可控、零stub死代码。
+ *
+ * <p><b>扩展指南——何时可以加 {@code service} 块</b>：
+ * <ul>
+ *   <li>新增 {@code service} 块前，必须先在本build中启用grpc-java plugin（当前未启用）：
+ *     <pre>
+ *     alias(libs.plugins.grpc)            // 版本需与protobuf-java严格匹配
+ *     protobuf { plugins { grpc {} } }
+ *     </pre>
+ *     否则protoc会报"unknown service"或生成的代码找不到 {@code io.grpc.stub.*}。</li>
+ *   <li>添加前必须评估对"调度线程不变量"的影响：gRPC默认在netty事件循环上跑user code——若把
+ *       Raft入口迁到gRPC，需要在 {@code ServerInterceptor} 内部把请求<b>全部</b>forward 到调度线程，
+ *       否则违反"consensus状态变更只在调度线程"的不变量。</li>
+ *   <li>加完service后必须在javadoc写明它覆盖了哪些现有envelope路径、是否重复实现——避免双向入口
+ *       分裂（同一RPC既能通过envelope走又能通过gRPC走）。</li>
+ * </ul>
+ */
+plugins {
+    id 'skiff.java-conventions'
+    alias(libs.plugins.protobuf)
+}
+
+dependencies {
+    api libs.protobuf.java
+}
+
+protobuf {
+    // 从仓库解析protoc（Windows二进制会自动获取）。protoc与protobuf-java必须保持相同的版本。
+    protoc {
+        artifact = "com.google.protobuf:protoc:${libs.versions.protobuf.get()}"
+    }
+}

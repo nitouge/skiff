@@ -1,0 +1,20 @@
+<configuration>
+  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <!-- 测试环境pattern: 时间戳 + 线程 + 级别 + logger + 消息。
+           故意不打MDC (%X{nodeId}) — sim测试中RaftScheduler是共享线程，
+           多个节点会塌缩到同一test driver线程；MDC按线程绑会被串扰。
+           Raft日志使用 `{self}` 前缀（NodeId）区分节点。
+           生产环境（logback.xml，运行时取classpath）同pattern、root=INFO。-->
+      <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{20} - %msg%n</pattern>
+    </encoder>
+  </appender>
+  <root level="INFO">
+    <appender-ref ref="STDOUT"/>
+  </root>
+  <logger name="io.github.nitouge.skiff.raft" level="DEBUG"/>
+  <logger name="io.github.nitouge.skiff.rpc" level="DEBUG"/>
+  <logger name="io.github.nitouge.skiff.statemachine" level="DEBUG"/>
+  <logger name="io.github.nitouge.skiff.storage" level="DEBUG"/>
+  <logger name="io.github.nitouge.skiff.server" level="DEBUG"/>
+</configuration>

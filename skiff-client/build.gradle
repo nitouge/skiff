@@ -1,0 +1,36 @@
+plugins {
+    id 'skiff.java-conventions'
+    id 'application'
+}
+
+application {
+    // 默认mainClass指向交互式命令行工具（类似redis-cli的体验）：
+    //   ./gradlew :skiff-client:run --args="n1=127.0.0.1:7001,n2=127.0.0.1:7002,n3=127.0.0.1:7003"
+    //   ./gradlew :skiff-client:run --args="config/n1.properties"
+    mainClass = 'io.github.nitouge.skiff.client.SkiffCli'
+}
+
+// REPL需要stdin交互：gradle run默认不转发stdin，必须显式启用。
+// workingDir设为项目根：让 --args="config/n1.properties" 这类相对路径能被解析到
+// （gradle run 默认工作目录是模块目录 skiff-client/，config/ 在根目录下）。
+run {
+    standardInput = System.in
+    workingDir = rootProject.projectDir
+}
+
+// 可运行的编程示例（非交互）：演示同步/异步/并发/错误处理 + 业务封装层。
+//   ./gradlew :skiff-client:runDemo --args="config/single.properties"
+tasks.register('runDemo', JavaExec) {
+    group = 'application'
+    description = 'Run SkiffClientDemo — embedded SkiffClient usage examples'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'io.github.nitouge.skiff.client.SkiffClientDemo'
+    workingDir = rootProject.projectDir
+}
+
+dependencies {
+    api project(':skiff-proto')
+    api project(':skiff-wire')
+    implementation project(':skiff-common')
+    implementation libs.netty.all
+}
